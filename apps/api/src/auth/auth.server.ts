@@ -29,6 +29,10 @@ import {
 
 const MAGIC_LINK_EXPIRES_IN_SECONDS = 60 * 60; // 1 hour
 
+function shouldSkipAuthEmailSend(): boolean {
+  return process.env.SKIP_AUTH_EMAIL_SEND === 'true';
+}
+
 /**
  * Determine the cookie domain based on environment.
  */
@@ -302,6 +306,11 @@ export const auth = betterAuth({
   emailVerification: {
     sendOnSignUp: true,
     sendVerificationEmail: async ({ user, url }) => {
+      if (shouldSkipAuthEmailSend()) {
+        console.log('[Auth] SKIP verification email for:', user.email);
+        console.log('[Auth] Verification URL:', url);
+        return;
+      }
       if (process.env.NODE_ENV === 'development') {
         console.log('[Auth] Sending verification email to:', user.email);
       }
@@ -523,6 +532,11 @@ export const auth = betterAuth({
         // and includes the callbackURL from the client's sign-in request.
         // Flow: user clicks link → API verifies token & sets session cookie
         // → API redirects (302) to callbackURL (the app).
+        if (shouldSkipAuthEmailSend()) {
+          console.log('[Auth] SKIP magic link for:', email);
+          console.log('[Auth] Magic link URL:', url);
+          return;
+        }
         if (process.env.NODE_ENV === 'development') {
           console.log('[Auth] Sending magic link to:', email);
           console.log('[Auth] Magic link URL:', url);
@@ -538,6 +552,11 @@ export const auth = betterAuth({
       otpLength: 6,
       expiresIn: 10 * 60,
       async sendVerificationOTP({ email, otp }) {
+        if (shouldSkipAuthEmailSend()) {
+          console.log('[Auth] SKIP OTP email for:', email);
+          console.log('[Auth] OTP for', email, ':', otp);
+          return;
+        }
         if (process.env.NODE_ENV === 'development') {
           console.log('[Auth] Sending OTP to:', email);
         }

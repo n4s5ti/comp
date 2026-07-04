@@ -24,11 +24,22 @@ function isLocalhostUrl(connectionString: string): boolean {
   }
 }
 
+function explicitlyDisablesSsl(connectionString: string): boolean {
+  try {
+    return new URL(connectionString).searchParams.get('sslmode')?.toLowerCase() === 'disable';
+  } catch {
+    return false;
+  }
+}
+
 function createPrismaClient(): PrismaClient {
   const rawUrl = process.env.DATABASE_URL!;
   const isLocalhost = isLocalhostUrl(rawUrl);
+  const disablesSsl = explicitlyDisablesSsl(rawUrl);
   // Strategy:
   // - Localhost: TLS off (typical dev Postgres has no cert).
+  // - Explicit sslmode=disable: TLS off even when the hostname is a Compose
+  //   service name such as `postgres`.
   // - Remote with NODE_EXTRA_CA_CERTS set: verified TLS using that bundle
   //   (e.g. Docker with the RDS CA bundle baked in).
   // - Remote in explicit opt-out mode (PRISMA_ALLOW_INSECURE_TLS=1):
@@ -44,7 +55,7 @@ function createPrismaClient(): PrismaClient {
     | undefined
     | { checkServerIdentity: () => undefined }
     | { rejectUnauthorized: false };
-  if (isLocalhost) {
+  if (isLocalhost || disablesSsl) {
     ssl = undefined;
   } else if (hasCABundle) {
     // Verified TLS: rely on Node's TLS context (NODE_EXTRA_CA_CERTS adds the AWS
