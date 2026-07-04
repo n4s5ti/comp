@@ -21,16 +21,25 @@ function isLocalhostUrl(connectionString: string): boolean {
   }
 }
 
+function explicitlyDisablesSsl(connectionString: string): boolean {
+  try {
+    return new URL(connectionString).searchParams.get('sslmode')?.toLowerCase() === 'disable';
+  } catch {
+    return false;
+  }
+}
+
 function createPrismaClient(): PrismaClient {
   const rawUrl = process.env.DATABASE_URL!;
   const isLocalhost = isLocalhostUrl(rawUrl);
+  const disablesSsl = explicitlyDisablesSsl(rawUrl);
   const allowInsecure = process.env.PRISMA_ALLOW_INSECURE_TLS === '1';
 
   // See apps/app/prisma/client.ts for the rationale on dropping `ssl.ca`
   // (replaces rather than augments the trust store; broke RDS Proxy
   // chain validation).
   const ssl: undefined | { checkServerIdentity: () => undefined } | { rejectUnauthorized: false } =
-    isLocalhost
+    isLocalhost || disablesSsl
       ? undefined
       : allowInsecure
         ? { rejectUnauthorized: false }

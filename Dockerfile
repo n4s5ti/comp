@@ -8,7 +8,11 @@ WORKDIR /app
 # Copy workspace configuration
 COPY package.json bun.lock ./
 
-# Copy package.json files for all packages (exclude local db; use published @trycompai/db)
+# Copy package.json files for workspace packages used by app/portal
+COPY packages/auth/package.json ./packages/auth/
+COPY packages/db/package.json ./packages/db/
+COPY packages/company/package.json ./packages/company/
+COPY packages/billing/package.json ./packages/billing/
 COPY packages/kv/package.json ./packages/kv/
 COPY packages/ui/package.json ./packages/ui/
 COPY packages/email/package.json ./packages/email/
@@ -63,13 +67,16 @@ COPY apps/app ./apps/app
 # Bring in node_modules for build and prisma prebuild
 COPY --from=deps /app/node_modules ./node_modules
 
-# Pre-combine schemas and generate the Prisma client into
-# node_modules/@prisma/client. The deps stage ran `bun install` with
-# `--ignore-scripts` so packages/db's postinstall was skipped; we run
-# it explicitly here so `next build` can resolve the generated runtime
-# + types when it imports @prisma/client.
-RUN cd packages/db && node scripts/combine-schemas.js \
-                   && node scripts/generate-prisma-client-js.js
+# Build workspace packages that app imports through package exports.
+RUN cd packages/db && bun run build \
+  && cd ../auth && bun run build \
+  && cd ../company && bun run build \
+  && cd ../billing && bun run build \
+  && cd ../integration-platform && bun run build \
+  && cd ../kv && bun run build \
+  && cd ../analytics && bun run build \
+  && cd ../email && bun run build \
+  && cd ../ui && bun run build
 
 # Ensure Next build has required public env at build-time
 ARG NEXT_PUBLIC_BETTER_AUTH_URL
@@ -120,8 +127,14 @@ COPY apps/portal ./apps/portal
 # Bring in node_modules for build and prisma prebuild
 COPY --from=deps /app/node_modules ./node_modules
 
-# Pre-combine schemas for portal build
-RUN cd packages/db && node scripts/combine-schemas.js
+# Build workspace packages that portal imports through package exports.
+RUN cd packages/db && bun run build \
+  && cd ../auth && bun run build \
+  && cd ../company && bun run build \
+  && cd ../kv && bun run build \
+  && cd ../analytics && bun run build \
+  && cd ../email && bun run build \
+  && cd ../ui && bun run build
 RUN cp packages/db/dist/schema.prisma apps/portal/prisma/schema.prisma
 
 # Ensure Next build has required public env at build-time
