@@ -47,6 +47,7 @@ export const env = createEnv({
     APP_AWS_ENDPOINT: z.string().optional(),
     BROWSERBASE_PROJECT_ID: z.string().optional(),
     INTERNAL_API_TOKEN: z.string().optional(),
+    LOCAL_AUTH_BYPASS: z.string().optional(),
   },
 
   client: {
@@ -111,6 +112,7 @@ export const env = createEnv({
     APP_AWS_ENDPOINT: process.env.APP_AWS_ENDPOINT,
     BROWSERBASE_PROJECT_ID: process.env.BROWSERBASE_PROJECT_ID,
     INTERNAL_API_TOKEN: process.env.INTERNAL_API_TOKEN,
+    LOCAL_AUTH_BYPASS: process.env.LOCAL_AUTH_BYPASS,
     NEXT_PUBLIC_SELF_HOSTED: process.env.NEXT_PUBLIC_SELF_HOSTED,
     NEXT_PUBLIC_APP_ENV: process.env.NEXT_PUBLIC_APP_ENV,
   },

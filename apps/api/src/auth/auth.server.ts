@@ -33,6 +33,28 @@ function shouldSkipAuthEmailSend(): boolean {
   return process.env.SKIP_AUTH_EMAIL_SEND === 'true';
 }
 
+function isLocalUrl(value: string | undefined): boolean {
+  if (!value) {
+    return false;
+  }
+
+  try {
+    const { hostname } = new URL(value);
+    return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '::1';
+  } catch {
+    return false;
+  }
+}
+
+function shouldEnableLocalEmailPasswordAuth(): boolean {
+  return (
+    process.env.LOCAL_AUTH_BYPASS === 'true' &&
+    [process.env.BASE_URL, process.env.BETTER_AUTH_URL, process.env.NEXT_PUBLIC_APP_URL].some(
+      isLocalUrl,
+    )
+  );
+}
+
 /**
  * Determine the cookie domain based on environment.
  */
@@ -300,8 +322,10 @@ export const auth = betterAuth({
   baseURL: process.env.BASE_URL || 'http://localhost:3333',
   trustedOrigins: getTrustedOrigins(),
   emailAndPassword: {
-    // Not used — apps sign in via magic link, email OTP, and OAuth.
-    enabled: false,
+    // Not used in hosted environments — apps sign in via magic link, email OTP,
+    // and OAuth. Local Podman self-hosting can opt in for a deterministic dev
+    // user while still requiring a localhost auth URL.
+    enabled: shouldEnableLocalEmailPasswordAuth(),
   },
   emailVerification: {
     sendOnSignUp: true,

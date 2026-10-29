@@ -44,6 +44,16 @@ export default async function Page({
     redirect('/');
   }
 
+  // Dev/tailnet: bypass sign-in when LOCAL_AUTH_BYPASS is enabled.
+  // Runs after auth checks so authenticated users are unaffected.
+  if (env.LOCAL_AUTH_BYPASS === 'true' && !orgId) {
+    const params = new URLSearchParams();
+    if (inviteCode) params.set('inviteCode', inviteCode);
+    if (safeRedirectTo) params.set('redirectTo', safeRedirectTo);
+    const qs = params.toString();
+    redirect(`/api/auth/local-login${qs ? `?${qs}` : ''}`);
+  }
+
   const showGoogle = !!(env.AUTH_GOOGLE_ID && env.AUTH_GOOGLE_SECRET);
   const showGithub = !!(env.AUTH_GITHUB_ID && env.AUTH_GITHUB_SECRET);
   const showMicrosoft = !!(env.AUTH_MICROSOFT_CLIENT_ID && env.AUTH_MICROSOFT_CLIENT_SECRET);
